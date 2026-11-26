@@ -36,6 +36,7 @@ double calcular_maximo(int SensorCount, double TempSensor[SensorCount]);
 double calcular_media(int SensorCount, double TempSensor[SensorCount]);
 double calcular_desviopadrao(int SensorCount, double TempSensor[SensorCount], double media);
 void apresentar_estatisticas(int valoresLidos, struct leitura leituras[], struct InfoSensor sensores[], int SensorNo);
+int linha_duplicada(const char SensorLido[], int InstanteLido, const struct leitura leituras[], int valoresLidos);
 
 int main(void) {
     //Dados de calibração dos sensores
@@ -81,6 +82,12 @@ int main(void) {
         // Verificar se o formato da linha é válido
         if (campos != 3 || validacao_sensor(SensorValue)) {
             printf("Linha inválida\n");
+            continue;
+        }
+
+        // Verificar se a linha desligada
+        if (linha_duplicada(sensor_lido, instante_lido, leituras, valoresLidos)) {
+            printf("Linha duplicada\n");
             continue;
         }
 
@@ -203,4 +210,13 @@ void apresentar_estatisticas(int valoresLidos, struct leitura leituras[], struct
             printf("Desvio-padrão:         %6.2f\n", desvio_padrao);
         }
     }
+}
+
+int linha_duplicada(const char SensorLido[], int InstanteLido, const struct leitura leituras[], int valoresLidos) {
+    for (int i = 0; i < valoresLidos; i++) {
+        if (strcmp(leituras[i].sensor, SensorLido) == 0 && leituras[i].instante == InstanteLido) {
+            return 1;
+        }
+    }
+    return 0;
 }
