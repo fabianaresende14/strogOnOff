@@ -37,6 +37,8 @@ double calcular_media(int SensorCount, double TempSensor[SensorCount]);
 double calcular_desviopadrao(int SensorCount, double TempSensor[SensorCount], double media);
 void apresentar_estatisticas(int valoresLidos, struct leitura leituras[], struct InfoSensor sensores[], int SensorNo);
 int linha_duplicada(const char SensorLido[], int InstanteLido, const struct leitura leituras[], int valoresLidos);
+double calcular_Indminimo(int SensorCount, double TempSensor[SensorCount]); 
+double calcular_Indmaximo(int SensorCount, double TempSensor[SensorCount]); 
 
 int main(void) {
     //Dados de calibração dos sensores
@@ -158,6 +160,26 @@ double calcular_maximo(int SensorCount, double TempSensor[SensorCount]) {
     }
     return maximo;
 }
+double calcular_Indminimo(int SensorCount, double TempSensor[SensorCount]) {
+    double minimo = TempSensor[0];
+    int Indminimo = 0;
+    for (int i = 0; i < SensorCount; i++) {
+        if (TempSensor[i] < minimo) {
+            Indminimo = i;
+        }
+    }
+    return Indminimo;
+}
+double calcular_Indmaximo(int SensorCount, double TempSensor[SensorCount]) {
+    double maximo = TempSensor[0];
+    int Indmaximo = 0;
+    for (int i = 0; i < SensorCount; i++) {
+        if (TempSensor[i] > maximo) {
+            Indmaximo = i;
+        }
+    }
+    return Indmaximo;
+}
 // Cálcula a média do array de temperaturas através da soma dos elementos e retorna-a
 double calcular_media(int SensorCount, double TempSensor[SensorCount]) {
     double soma = 0;
@@ -201,11 +223,13 @@ void apresentar_estatisticas(int valoresLidos, struct leitura leituras[], struct
             double maximo = calcular_maximo(SensorCount, TempSensor);
             double media = calcular_media(SensorCount, TempSensor);
             double desvio_padrao = calcular_desviopadrao(SensorCount, TempSensor, media);
+            int InstMax = calcular_Indmaximo(SensorCount, TempSensor);
+            int InstMin = calcular_Indminimo(SensorCount, TempSensor);
 
             printf("\nSensor %s\n", sensores[s].nome);
             printf("Número de valores lidos: %d\n", SensorCount);
-            printf("Temperatura mínima:    %6.2f\n", minimo);
-            printf("Temperatura máxima:    %6.2f\n", maximo);
+            printf("Temperatura mínima:    %6.2f | Instante: %d\n", minimo, leituras[InstMin].instante);
+            printf("Temperatura máxima:    %6.2f | Instante: %d\n", maximo, leituras[InstMax].instante);
             printf("Temperatura média:     %6.2f\n", media);
             printf("Desvio-padrão:         %6.2f\n", desvio_padrao);
         }
