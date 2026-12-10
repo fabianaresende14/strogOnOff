@@ -42,7 +42,7 @@ int calcular_Indmaximo(int SensorCount, double TempSensor[SensorCount]);
 int main(int argc, char *argv[]) {
     int QuantSensores;
     //Dados de calibração dos sensores
-    struct InfoSensor sensores[20]; // Supondo um máximo de 20 sensores
+    struct InfoSensor sensores[10]; //anteriormente estava como 20, mas foi um lapso
 
     struct leitura leituras[MaxLeituras];
     int valoresLidos = 0;
