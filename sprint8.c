@@ -39,7 +39,7 @@ int linha_duplicada(const char SensorLido[], int InstanteLido, const struct leit
 int calcular_Indminimo(int SensorCount, double TempSensor[SensorCount]); 
 int calcular_Indmaximo(int SensorCount, double TempSensor[SensorCount]); 
 
-int main(void) {
+int main(int argc, char *argv[]) {
     int QuantSensores;
     //Dados de calibração dos sensores
     struct InfoSensor sensores[20]; // Supondo um máximo de 20 sensores
@@ -93,20 +93,21 @@ int main(void) {
     
     fclose(fp);
     QuantSensores = contador;
-    FILE *fp2;
-    char ficheiro[100];
-    for(int i = 0; i < QuantSensores; i++) {
+    if (argc != 2) {
+        fprintf(stderr, "Uso: %s ficheiro_leituras.txt\n", argv[0]);
+        return 1;
+    }
+
+    FILE *fp2 = fopen(argv[1], "r");
+    if (fp2 == NULL) {
+        perror("Erro a abrir o ficheiro");
+        return 1;
+    }
+
+    for (int i = 0; i < QuantSensores; i++) {
         printf("Sensor: %s, Ganho: %.2f, Desvio: %.2f, Temp Min: %.2f, Temp Max: %.2f\n",
-            sensores[i].nome, sensores[i].ganho, sensores[i].desvio, sensores[i].temp_min, sensores[i].temp_max);
-        }
-      
-        printf("Insira o nome do ficheiro (ficheiro.txt): ");
-        scanf(" %99s", ficheiro);
-        fp2 = fopen(ficheiro, "r");
-        if (fp2 == NULL) {
-            fprintf(stderr, "\nErro: não foi possível abrir o ficheiro\n");
-            return 1;
-        }
+               sensores[i].nome, sensores[i].ganho, sensores[i].desvio, sensores[i].temp_min, sensores[i].temp_max);
+    }
        
         
         // Condição de saída
@@ -138,15 +139,16 @@ int main(void) {
             continue;
         }
 
-        int indice_sensor = encontrar_sensor(sensor_lido, sensores, QuantSensores);
-        if (indice_sensor == -1) {
-            printf("Sensor desconhecido\n");
-            continue;
-        }
-        
         // 1. Validar formato da linha (3 campos sem lixo extra)
         if (campos != 3) {
             printf("Linha inválida\n");
+            continue;
+        }
+
+        // 2. Verificar se o sensor existe
+        int indice_sensor = encontrar_sensor(sensor_lido, sensores, QuantSensores);
+        if (indice_sensor == -1) {
+            printf("Sensor desconhecido\n");
             continue;
         }
 
@@ -210,35 +212,40 @@ int temperatura_valida(double temperatura, struct InfoSensor sensor) {
 
 // Condição para verificar se o valor do sensor é inválido 
 int validacao_sensor(float SensorValue) {
-    if (SensorValue < MinSensor || SensorValue > MaxSensor) {
+    double val = (double)SensorValue;
+    if (val < MinSensor || val > MaxSensor) {
         return 1;
     }
-    return SensorValue != (int)SensorValue;
+    return floor(val) != val;
 }
 // Cálcula o valor mínimo do array de temperaturas, retornando-o, assim como a sua ordem no array
 double calcular_minimo(int SensorCount, double TempSensor[SensorCount]) {
+    if (SensorCount <= 0) return 0.0;
     double minimo = TempSensor[0];
-    for (int i = 0; i < SensorCount; i++) {
+    for (int i = 1; i < SensorCount; i++) {
         if (TempSensor[i] < minimo) {
             minimo = TempSensor[i];
         }
     }
     return minimo;
 }
-// Cálcula o valor máximo do array de temperaturas, retornando-o, assim como a sua ordem no array
+
 double calcular_maximo(int SensorCount, double TempSensor[SensorCount]) {
+    if (SensorCount <= 0) return 0.0;
     double maximo = TempSensor[0];
-    for (int i = 0; i < SensorCount; i++) {
+    for (int i = 1; i < SensorCount; i++) {
         if (TempSensor[i] > maximo) {
             maximo = TempSensor[i];
         }
     }
     return maximo;
 }
+
 int calcular_Indminimo(int SensorCount, double TempSensor[SensorCount]) {
+    if (SensorCount <= 0) return -1;
     double minimo = TempSensor[0];
     int Indminimo = 0;
-    for (int i = 0; i < SensorCount; i++) {
+    for (int i = 1; i < SensorCount; i++) {
         if (TempSensor[i] < minimo) {
             minimo = TempSensor[i];
             Indminimo = i;
@@ -246,10 +253,12 @@ int calcular_Indminimo(int SensorCount, double TempSensor[SensorCount]) {
     }
     return Indminimo;
 }
+
 int calcular_Indmaximo(int SensorCount, double TempSensor[SensorCount]) {
+    if (SensorCount <= 0) return -1;
     double maximo = TempSensor[0];
     int Indmaximo = 0;
-    for (int i = 0; i < SensorCount; i++) {
+    for (int i = 1; i < SensorCount; i++) {
         if (TempSensor[i] > maximo) {
             maximo = TempSensor[i];
             Indmaximo = i;
