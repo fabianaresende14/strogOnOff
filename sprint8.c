@@ -54,7 +54,6 @@ int main(void) {
             return 1;
             
         }
-        
         if(fgets(linha, sizeof(linha), fp) == NULL){
         fprintf(stderr, "Ficheiro sem dados\n");
         fclose(fp);
@@ -94,18 +93,25 @@ int main(void) {
     
     fclose(fp);
     QuantSensores = contador;
+    FILE *fp2;
+    char ficheiro[100];
     for(int i = 0; i < QuantSensores; i++) {
         printf("Sensor: %s, Ganho: %.2f, Desvio: %.2f, Temp Min: %.2f, Temp Max: %.2f\n",
             sensores[i].nome, sensores[i].ganho, sensores[i].desvio, sensores[i].temp_min, sensores[i].temp_max);
         }
       
-        
+        printf("Insira o nome do ficheiro (ficheiro.txt): ");
+        scanf(" %99s", ficheiro);
+        fp2 = fopen(ficheiro, "r");
+        if (fp2 == NULL) {
+            fprintf(stderr, "\nErro: não foi possível abrir o ficheiro\n");
+            return 1;
+        }
+       
         
         // Condição de saída
-        
-
     while (valoresLidos < MaxLeituras) { // Não ler mais do que o máximo permitido 
-        if (fgets(linha, sizeof(linha), stdin) == NULL) { // a função fgets devolve NULL se der erro
+        if (fgets(linha, sizeof(linha), fp2) == NULL) { // a função fgets devolve NULL se der erro
             break;
         }
 
@@ -120,7 +126,7 @@ int main(void) {
         if (strcmp(linha, "FIM") == 0) {
             break;
         }
-
+        
         char sensor_lido[20];
         int instante_lido;
         float SensorValue;
@@ -174,6 +180,7 @@ int main(void) {
             printf("Valor fora da gama\n");
         }
     }
+    fclose(fp2);
 
     apresentar_estatisticas(valoresLidos, leituras, sensores, QuantSensores);
 
