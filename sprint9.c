@@ -101,18 +101,26 @@ int main(int argc, char *argv[]) {
         }
         contador++;
     }
+    else{
+            fprintf(stderr, "Erro: linha mal formatada em sensores.csv: %s\n", linha);
+            free(sensores);
+            fclose(fp);
+            return 1;
+    }
     }
     
     fclose(fp);
     QuantSensores = contador;
     if (argc != 2) {
         fprintf(stderr, "Uso: %s ficheiro_leituras.txt\n", argv[0]);
+        free(sensores);
         return 1;
     }
 
     FILE *fp2 = fopen(argv[1], "r");
     if (fp2 == NULL) {
         perror("Erro a abrir o ficheiro");
+        free(sensores);
         return 1;
     }
 
