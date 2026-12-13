@@ -3,7 +3,6 @@
 #include <math.h>
 #include <stdlib.h>
 
-#define MaxLeituras 20
 #define MinSensor 0
 #define MaxSensor 1023
 #define MinTemperatura -10
@@ -47,7 +46,8 @@ int main(int argc, char *argv[]) {
     //Dados de calibração dos sensores
     struct InfoSensor *sensores = NULL; 
 
-    struct leitura leituras[MaxLeituras];
+    struct leitura *leituras = NULL;
+    int capacidadeleituras = 0;
     int valoresLidos = 0;
     char linha[100];
 
@@ -103,23 +103,47 @@ int main(int argc, char *argv[]) {
     }
     else{
             fprintf(stderr, "Erro: linha mal formatada em sensores.csv: %s\n", linha);
-            free(sensores);
-            fclose(fp);
-            return 1;
+            continue; // Ignora a linha mal formatada e continua a ler o ficheiro
     }
     }
     
     fclose(fp);
     QuantSensores = contador;
-    if (argc != 2) {
-        fprintf(stderr, "Uso: %s ficheiro_leituras.txt\n", argv[0]);
+
+    FILE *fp2 = NULL;
+    if (argc >= 2) { // Ter também o nome do ficheiro a abrir
+        fp2 = fopen(argv[1], "r");
+    }
+
+    char nome_ficheiro[260];
+    while (fp2 == NULL) {
+        printf("Nome do ficheiro de dados: "); //Caso não seja fornecido o nome do ficheiro de dados, pede ao utilizador para o fornecer
+        if (fgets(nome_ficheiro, sizeof(nome_ficheiro), stdin) == NULL) { // Se houver erro na leitura do nome do ficheiro, termina o programa
+            free(sensores);
+            return 1;
+        }
+        nome_ficheiro[strcspn(nome_ficheiro, "\r\n")] = '\0';
+        if (nome_ficheiro[0] == '\0'){
+            continue;
+        }
+        fp2 = fopen(nome_ficheiro, "r");
+        if (fp2 == NULL) {
+            printf("Ficheiro não encontrado\n");
+        }
+    }
+
+    if (fgets(linha, sizeof(linha), fp2) == NULL) { // Verifica se o ficheiro de dados está vazio
+        fprintf(stderr, "Erro: ficheiro de dados sem dados\n");
+        fclose(fp2);
         free(sensores);
         return 1;
     }
 
-    FILE *fp2 = fopen(argv[1], "r");
-    if (fp2 == NULL) {
-        perror("Erro a abrir o ficheiro");
+    linha[strcspn(linha, "\r\n")] = '\0'; // Remove eventuais caracteres de nova linha
+
+    if (strcmp(linha, "sensor,instante,valor") != 0){ // Verifica se o cabeçalho do ficheiro de dados é válido
+        fprintf(stderr, "Erro: cabeçalho inválido no ficheiro de dados\n");
+        fclose(fp2);
         free(sensores);
         return 1;
     }
@@ -131,7 +155,7 @@ int main(int argc, char *argv[]) {
        
         
         // Condição de saída
-    while (valoresLidos < MaxLeituras) { // Não ler mais do que o máximo permitido 
+    while (1) { // Loop infinito até encontrar a condição de saída pois foi eliminado o contador de linhas do ficheiro de leituras
         if (fgets(linha, sizeof(linha), fp2) == NULL) { // a função fgets devolve NULL se der erro
             break;
         }
@@ -172,8 +196,6 @@ int main(int argc, char *argv[]) {
             continue;
         }
 
-        // 2. Verificar se o sensor existe antes de validar o valor
-
         // 3. Validar o valor bruto do sensor
         if (validacao_sensor(SensorValue)) {
             printf("Linha inválida\n");
@@ -192,6 +214,17 @@ int main(int argc, char *argv[]) {
         if (temperatura_valida(temperatura,sensores[indice_sensor])) {
             printf("%.2f\n", temperatura);
 
+            if (valoresLidos >= capacidadeleituras) { // memória dinâmica para o array de leituras
+                int nleituras = capacidade(capacidadeleituras);
+                struct leitura *temp = realloc(leituras, (size_t)nleituras * sizeof(*leituras));
+                if (temp == NULL) {
+                    fprintf(stderr, "Aviso: falta de memória ao guardar leituras\n");
+                    break;
+                }
+                leituras = temp;
+                capacidadeleituras = nleituras;
+            }
+
             // Guardar na struct de leituras
             strcpy(leituras[valoresLidos].sensor, sensor_lido); // Tem strcpy para copiar o nome do sensor para a struct pois trata-se de uma string
             leituras[valoresLidos].instante = instante_lido;
@@ -207,6 +240,7 @@ int main(int argc, char *argv[]) {
     apresentar_estatisticas(valoresLidos, leituras, sensores, QuantSensores);
     
     free(sensores);
+    free(leituras);
     return 0;
 }
 
@@ -314,9 +348,16 @@ void apresentar_estatisticas(int valoresLidos, struct leitura leituras[], struct
 
     // Para cada sensor conhecido, agrupa as suas temperaturas e calcula as estatísticas
     for (int s = 0; s < SensorNo; s++) {
-        double TempSensor[MaxLeituras];
-        int InstSensor[MaxLeituras];
+        size_t nAlloc = (valoresLidos > 0) ? (size_t)valoresLidos : 1; //funciona como um if (valoresLidos > 0) então é igual a (size_t)valoresLidos, caso contrário 1)
+        double *TempSensor = malloc(nAlloc * sizeof(double)); // Array para armazenar as temperaturas do sensor atual
+        int *InstSensor = malloc(nAlloc * sizeof(int));
         int SensorCount = 0;
+        if (TempSensor == NULL || InstSensor == NULL) {
+            fprintf(stderr, "Aviso: falta de memória ao calcular estatísticas\n");
+            free(TempSensor);
+            free(InstSensor);
+            break;
+        }
 
         for (int i = 0; i < valoresLidos; i++) {
             if (strcmp(leituras[i].sensor, sensores[s].nome) == 0) {
@@ -342,6 +383,8 @@ void apresentar_estatisticas(int valoresLidos, struct leitura leituras[], struct
             printf("Temperatura média:     %6.2f\n", media);
             printf("Desvio-padrão:         %6.2f\n", desvio_padrao);
         }
+    free(TempSensor);
+    free(InstSensor);
     }
 }
 
@@ -354,9 +397,9 @@ int linha_duplicada(const char SensorLido[], int InstanteLido, const struct leit
     return 0;
 }
 
-int capacidade(int capacidadesensor){
-    if(capacidadesensor == 0){
+int capacidade(int capacity){
+    if(capacity == 0){
         return 4;
     }
-        return capacidadesensor * 2;
+        return capacity * 2;
 }
