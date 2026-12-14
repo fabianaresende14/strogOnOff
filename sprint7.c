@@ -165,6 +165,7 @@ double calcular_Indminimo(int SensorCount, double TempSensor[SensorCount]) {
     int Indminimo = 0;
     for (int i = 0; i < SensorCount; i++) {
         if (TempSensor[i] < minimo) {
+            minimo = TempSensor[i];
             Indminimo = i;
         }
     }
@@ -175,6 +176,7 @@ double calcular_Indmaximo(int SensorCount, double TempSensor[SensorCount]) {
     int Indmaximo = 0;
     for (int i = 0; i < SensorCount; i++) {
         if (TempSensor[i] > maximo) {
+            maximo = TempSensor[i];
             Indmaximo = i;
         }
     }
