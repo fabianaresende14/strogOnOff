@@ -9,7 +9,7 @@
 #define MaxTemperatura 190
 #define MaxSensores 10
 
-// Estrutura para guardar a calibração dos sensores contndo o nome, ganho e desvio
+// Estrutura para guardar a calibração dos sensores contendo o nome, ganho e desvio
 struct InfoSensor {
     char nome[20];
     double ganho;
@@ -22,35 +22,36 @@ struct InfoSensor {
 struct leitura {
     char sensor[20];
     int instante;
-    float valor_sensor;
+    double valor_sensor;
     double temperatura;
 };
 
 // Protótipos das funções
 int encontrar_sensor(char sensorLido[], struct InfoSensor sensores[], int SensorNo);
-double calcular_temperatura(float SensorValue, struct InfoSensor sensores);
+double calcular_temperatura(double SensorValue, struct InfoSensor sensores);
 int temperatura_valida(double temperatura, struct InfoSensor sensor);
-int validacao_sensor(int SensorValue);
+int validacao_sensor(double SensorValue);
 double calcular_minimo(int SensorCount, double TempSensor[SensorCount]);
 double calcular_maximo(int SensorCount, double TempSensor[SensorCount]);
 double calcular_media(int SensorCount, double TempSensor[SensorCount]);
 double calcular_desviopadrao(int SensorCount, double TempSensor[SensorCount], double media);
 void apresentar_estatisticas(int valoresLidos, struct leitura leituras[], struct InfoSensor sensores[], int SensorNo);
 int linha_duplicada(const char SensorLido[], int InstanteLido, const struct leitura leituras[], int valoresLidos);
-int calcular_Indminimo(int SensorCount, double TempSensor[SensorCount]); 
-int calcular_Indmaximo(int SensorCount, double TempSensor[SensorCount]); 
+int calcular_Indminimo(int SensorCount, double TempSensor[SensorCount]);
+int calcular_Indmaximo(int SensorCount, double TempSensor[SensorCount]);
 
 int main(void) {
     int QuantSensores;
-    //Dados de calibração dos sensores
+    // Dados de calibração dos sensores
     struct InfoSensor sensores[MaxSensores];
     struct leitura leituras[MaxLeituras];
-    int valoresLidos = 0;
+    int valoresLidos = 0;   // Apenas leituras válidas (guardadas no array e usadas nas estatísticas)
+    int total_contadas = 0; // Leituras válidas + "Valor fora da gama" (conta para o limite MaxLeituras)
     char linha[100];
 
     FILE *fp = fopen("sensores.csv", "r");
     if (fp == NULL) {
-        fprintf(stderr, "Erro: não foi possível abrir o ficheiro\n");
+        fprintf(stderr, "Aviso: ficheiro sensores.csv inexistente\n");
         return 1;
     }
 
@@ -108,16 +109,15 @@ int main(void) {
     QuantSensores = contador;
 
     if (QuantSensores == 0) {
-        fprintf(stderr, "Erro: ficheiro sensores.csv sem dados\n");
+        fprintf(stderr, "Aviso: nenhum sensor válido encontrado\n");
         return 1;
     }
 
-    while (valoresLidos < MaxLeituras) { // Não ler mais do que o máximo permitido 
-        if (fgets(linha, sizeof(linha), stdin) == NULL) { // a função fgets devolve NULL se der erro
+    while (total_contadas < MaxLeituras) { // Termina ao atingir MaxLeituras contadas
+        if (fgets(linha, sizeof(linha), stdin) == NULL) {
             break;
         }
 
-        // Condição de saída
         linha[strcspn(linha, "\r\n")] = '\0';
 
         if (linha[0] == '\0') {
@@ -140,19 +140,18 @@ int main(void) {
             continue;
         }
 
+        // 1. Verificar primeiro se o sensor existe
         int indice_sensor = encontrar_sensor(sensor_lido, sensores, QuantSensores);
         if (indice_sensor == -1) {
             printf("Sensor desconhecido\n");
             continue;
         }
 
-        // 1. Validar formato da linha (3 campos sem lixo extra)
+        // 2. Validar formato da linha (3 campos sem lixo extra)
         if (campos != 3) {
             printf("Linha inválida\n");
             continue;
         }
-
-        // 2. Verificar se o sensor existe antes de validar o valor
 
         // 3. Validar o valor bruto do sensor
         if (validacao_sensor(SensorValue)) {
@@ -160,36 +159,39 @@ int main(void) {
             continue;
         }
 
-        // Verificar se a linha desligada
+        // 4. Verificar se a linha é duplicada
         if (linha_duplicada(sensor_lido, instante_lido, leituras, valoresLidos)) {
             printf("Linha duplicada\n");
             continue;
         }
 
-        // Calcular e validar a temperatura
+        // 5. Calcular e validar a temperatura
         double temperatura = calcular_temperatura(SensorValue, sensores[indice_sensor]);
 
         if (temperatura_valida(temperatura, sensores[indice_sensor])) {
             printf("%.2f\n", temperatura);
 
-            // Guardar na struct de leituras
-            strcpy(leituras[valoresLidos].sensor, sensor_lido); // Tem strcpy para copiar o nome do sensor para a struct pois trata-se de uma string
+            // Guardar apenas leituras válidas na struct de leituras
+            strcpy(leituras[valoresLidos].sensor, sensor_lido);
             leituras[valoresLidos].instante = instante_lido;
             leituras[valoresLidos].valor_sensor = SensorValue;
             leituras[valoresLidos].temperatura = temperatura;
             valoresLidos++;
+            total_contadas++;
         } else {
             printf("Valor fora da gama\n");
-            valoresLidos++;
+            total_contadas++;
         }
     }
 
-    apresentar_estatisticas(valoresLidos, leituras, sensores, QuantSensores);
+    if (valoresLidos > 0) {
+        apresentar_estatisticas(valoresLidos, leituras, sensores, QuantSensores);
+    }
 
     return 0;
 }
 
-// Procura o nome do sensor na lista de configuraões e devolve o índice (ou -1 se não existir)
+// Procura o nome do sensor na lista de configurações e devolve o índice (ou -1 se não existir)
 int encontrar_sensor(char sensor_lido[], struct InfoSensor sensores[], int SensorNo) {
     for (int i = 0; i < SensorNo; i++) {
         if (strcmp(sensor_lido, sensores[i].nome) == 0) {
@@ -199,10 +201,9 @@ int encontrar_sensor(char sensor_lido[], struct InfoSensor sensores[], int Senso
     return -1;
 }
 
-// Calcula a temperatura usando o ganho e desvio específicos do sensor e devolve o valor da temperatura
-double calcular_temperatura(float SensorValue, struct InfoSensor sensores) {
-    double res = ((sensores.ganho * SensorValue) / 1023.0) + sensores.desvio;
-    return res;
+// Calcula a temperatura usando o ganho e desvio específicos do sensor
+double calcular_temperatura(double SensorValue, struct InfoSensor sensores) {
+    return ((sensores.ganho * SensorValue) / 1023.0) + sensores.desvio;
 }
 
 // Condição para a temperatura estar dentro dos valores máximos e mínimos permitidos
@@ -210,12 +211,11 @@ int temperatura_valida(double temperatura, struct InfoSensor sensor) {
     return temperatura >= sensor.temp_min && temperatura <= sensor.temp_max;
 }
 
-// Condição para verificar se o valor do sensor é inválido 
-int validacao_sensor(int SensorValue) {
+// Condição para verificar se o valor do sensor é inválido
+int validacao_sensor(double SensorValue) {
     return SensorValue < MinSensor || SensorValue > MaxSensor;
 }
 
-// Cálcula o valor mínimo do array de temperaturas, retornando-o, assim como a sua ordem no array
 double calcular_minimo(int SensorCount, double TempSensor[SensorCount]) {
     double minimo = TempSensor[0];
     for (int i = 0; i < SensorCount; i++) {
@@ -225,7 +225,7 @@ double calcular_minimo(int SensorCount, double TempSensor[SensorCount]) {
     }
     return minimo;
 }
-// Cálcula o valor máximo do array de temperaturas, retornando-o, assim como a sua ordem no array
+
 double calcular_maximo(int SensorCount, double TempSensor[SensorCount]) {
     double maximo = TempSensor[0];
     for (int i = 0; i < SensorCount; i++) {
@@ -235,6 +235,7 @@ double calcular_maximo(int SensorCount, double TempSensor[SensorCount]) {
     }
     return maximo;
 }
+
 int calcular_Indminimo(int SensorCount, double TempSensor[SensorCount]) {
     double minimo = TempSensor[0];
     int Indminimo = 0;
@@ -246,6 +247,7 @@ int calcular_Indminimo(int SensorCount, double TempSensor[SensorCount]) {
     }
     return Indminimo;
 }
+
 int calcular_Indmaximo(int SensorCount, double TempSensor[SensorCount]) {
     double maximo = TempSensor[0];
     int Indmaximo = 0;
@@ -257,7 +259,7 @@ int calcular_Indmaximo(int SensorCount, double TempSensor[SensorCount]) {
     }
     return Indmaximo;
 }
-// Cálcula a média do array de temperaturas através da soma dos elementos e retorna-a
+
 double calcular_media(int SensorCount, double TempSensor[SensorCount]) {
     double soma = 0;
     for (int i = 0; i < SensorCount; i++) {
@@ -265,7 +267,7 @@ double calcular_media(int SensorCount, double TempSensor[SensorCount]) {
     }
     return soma / SensorCount;
 }
-// Cálcula o desvio padrão do array de temperaturas através da fórmula do desvio padrão e retorna-o
+
 double calcular_desviopadrao(int SensorCount, double TempSensor[SensorCount], double media) {
     double soma_quadrados = 0;
     for (int i = 0; i < SensorCount; i++) {
