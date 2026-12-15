@@ -56,7 +56,7 @@ int main(void) {
     }
 
     if (fgets(linha, sizeof(linha), fp) == NULL) {
-        fprintf(stderr, "Ficheiro sem dados\n");
+        fprintf(stderr, "Aviso: ficheiro sem dados\n");
         fclose(fp);
         return 1;
     }
@@ -113,9 +113,38 @@ int main(void) {
         return 1;
     }
 
-    while (total_contadas < MaxLeituras) { // Termina ao atingir MaxLeituras contadas
-        if (fgets(linha, sizeof(linha), stdin) == NULL) {
-            break;
+    FILE *fp2 = NULL;
+    char ficheiro[100];
+
+    do {
+        printf("Nome do ficheiro de dados: ");
+        if (scanf("%99s", ficheiro) != 1) {
+            return 1;
+        }
+
+        fp2 = fopen(ficheiro, "r");
+
+        if (fp2 == NULL) {
+            printf("Ficheiro não encontrado\n");
+        }
+    } while (fp2 == NULL);
+
+    if (fgets(linha, sizeof(linha), fp2) == NULL) {
+        fclose(fp2);
+        return 1;
+    }
+
+    linha[strcspn(linha, "\r\n")] = '\0';
+
+    if (strcmp(linha, "sensor,instante,valor") != 0) {
+        fprintf(stderr, "Erro: Cabeçalho inválido\n");
+        fclose(fp2);
+        return 1;
+    }
+
+    while (total_contadas < MaxLeituras) {
+        if (fgets(linha, sizeof(linha), fp2) == NULL) {
+            break; // Termina ao chegar ao EOF sem repetir a última leitura
         }
 
         linha[strcspn(linha, "\r\n")] = '\0';
@@ -124,19 +153,19 @@ int main(void) {
             continue; // Ignora linhas em branco
         }
 
-        // Condição de saída
         if (strcmp(linha, "FIM") == 0) {
-            break;
+            break; // Termina imediatamente e ignora linhas após FIM
         }
 
         char sensor_lido[20];
         int instante_lido;
-        int SensorValue;
-        char extra; // Para detetar caracteres inválidos após os números (ex: "TEMP2 2 10abc")
+        double SensorValue;
+        char extra;
 
-        int campos = sscanf(linha, "%19s %d %d %c", sensor_lido, &instante_lido, &SensorValue, &extra);
+        int campos = sscanf(linha, "%19[^,],%d,%lf%c", sensor_lido, &instante_lido, &SensorValue, &extra);
 
         if (campos < 1) {
+            printf("Linha inválida\n");
             continue;
         }
 
@@ -169,7 +198,7 @@ int main(void) {
         double temperatura = calcular_temperatura(SensorValue, sensores[indice_sensor]);
 
         if (temperatura_valida(temperatura, sensores[indice_sensor])) {
-            printf("%.2f\n", temperatura);
+            printf("[%s]: %.2f (t=%d)\n", sensor_lido, temperatura, instante_lido);
 
             // Guardar apenas leituras válidas na struct de leituras
             strcpy(leituras[valoresLidos].sensor, sensor_lido);
@@ -183,6 +212,8 @@ int main(void) {
             total_contadas++;
         }
     }
+
+    fclose(fp2);
 
     if (valoresLidos > 0) {
         apresentar_estatisticas(valoresLidos, leituras, sensores, QuantSensores);
