@@ -40,7 +40,7 @@ int linha_duplicada(const char SensorLido[], int InstanteLido, const struct leit
 int calcular_Indminimo(int SensorCount, double TempSensor[SensorCount]);
 int calcular_Indmaximo(int SensorCount, double TempSensor[SensorCount]);
 
-int main(void) {
+int main(int argc, char *argv[]) {
     int QuantSensores;
     // Dados de calibração dos sensores
     struct InfoSensor sensores[MaxSensores];
@@ -116,7 +116,13 @@ int main(void) {
     FILE *fp2 = NULL;
     char ficheiro[100];
 
-    do {
+    // Se foi passado um ficheiro na linha de comando, tenta abri-lo (ignora argumentos seguintes)
+    if (argc >= 2) {
+        fp2 = fopen(argv[1], "r");
+    }
+
+    // Se não foi indicado na linha de comando ou não existe, pede ao utilizador
+    while (fp2 == NULL) {
         printf("Nome do ficheiro de dados: ");
         if (scanf("%99s", ficheiro) != 1) {
             return 1;
@@ -127,7 +133,7 @@ int main(void) {
         if (fp2 == NULL) {
             printf("Ficheiro não encontrado\n");
         }
-    } while (fp2 == NULL);
+    }
 
     if (fgets(linha, sizeof(linha), fp2) == NULL) {
         fclose(fp2);
