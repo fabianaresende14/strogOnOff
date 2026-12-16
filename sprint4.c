@@ -1,13 +1,13 @@
 #include <stdio.h> 
 #include <math.h>
-#define número_máximo_leituras 20 
+#define numero_maximo_leituras 20 
 
 int main(void) {
       float sensor;
       double temperatura;
       int valores_lidos = 0;
-      int sensores[número_máximo_leituras];
-      double temperaturas[número_máximo_leituras];
+      int sensores[numero_maximo_leituras];
+      double temperaturas[numero_maximo_leituras];
       double soma = 0.0;
       double soma_quadrados = 0;
       double desvio_padrao;
@@ -24,7 +24,7 @@ int main(void) {
                   }
                   } while(1);
 
-       if (sensor == -1 || valores_lidos >= 20){
+       if (sensor == -1 || valores_lidos >= numero_maximo_leituras){
                   break;
        }
 
