@@ -3,7 +3,6 @@
 #include <math.h>
 #include <stdlib.h>
 
-#define MaxLeituras 20
 #define MinSensor 0
 #define MaxSensor 1023
 #define MinTemperatura -10
@@ -47,7 +46,8 @@ int main(int argc, char *argv[]) {
     // Dados de calibração dos sensores
     struct InfoSensor *sensores = NULL;
 
-    struct leitura leituras[MaxLeituras];
+    struct leitura *leituras = NULL;
+    int capacidadeleituras = 0;
     int valoresLidos = 0;
     char linha[100];
 
@@ -164,7 +164,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    while (valoresLidos < MaxLeituras) {
+    while (1) { // Deixa de haver limite de leituras, processa até encontrar "FIM" ou EOF
         if (fgets(linha, sizeof(linha), fp2) == NULL) {
             break;
         }
@@ -220,6 +220,17 @@ int main(int argc, char *argv[]) {
         double temperatura = calcular_temperatura(SensorValue, sensores[indice_sensor]);
 
         if (temperatura_valida(temperatura, sensores[indice_sensor])) {
+            if (valoresLidos >= capacidadeleituras) { // Se o número de leituras lidas atingir a capacidade atual, aumenta a capacidade
+                int nleituras = capacidade(capacidadeleituras);
+                struct leitura *temp = realloc(leituras, (size_t)nleituras * sizeof(*leituras)); // Aloca mais memória para leituras
+                if (temp == NULL) {
+                    fprintf(stderr, "Aviso: falta de memória ao guardar leituras\n");
+                    break;
+                }
+                leituras = temp;
+                capacidadeleituras = nleituras;
+            }
+
             printf("[%s]: %.2f (t=%d)\n", sensor_lido, temperatura, instante_lido);
 
             strcpy(leituras[valoresLidos].sensor, sensor_lido);
@@ -238,6 +249,7 @@ int main(int argc, char *argv[]) {
         apresentar_estatisticas(valoresLidos, leituras, sensores, QuantSensores);
     }
 
+    free(leituras);
     free(sensores);
     return 0;
 }
@@ -338,8 +350,14 @@ void apresentar_estatisticas(int valoresLidos, const struct leitura leituras[], 
     }
 
     for (int s = 0; s < SensorNo; s++) {
-        double TempSensor[MaxLeituras];
-        int InstSensor[MaxLeituras];
+        double *TempSensor = malloc((size_t)valoresLidos * sizeof(*TempSensor)); // Aloca memória para armazenar as temperaturas de cada sensor
+        int *InstSensor = malloc((size_t)valoresLidos * sizeof(*InstSensor));// Aloca memória para armazenar os instantes correspondentes
+        if (TempSensor == NULL || InstSensor == NULL) {
+            fprintf(stderr, "Aviso: falta de memória ao calcular estatísticas\n");
+            free(TempSensor);
+            free(InstSensor);
+            return;
+        }
         int SensorCount = 0;
 
         for (int i = 0; i < valoresLidos; i++) {
@@ -366,6 +384,8 @@ void apresentar_estatisticas(int valoresLidos, const struct leitura leituras[], 
             printf("Desvio-padrão:         %6.2f\n", desvio_padrao);
         }
     }
+    free(TempSensor);
+        free(InstSensor);
 }
 
 int linha_duplicada(const char SensorLido[], int InstanteLido, const struct leitura leituras[], int valoresLidos) {
