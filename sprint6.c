@@ -73,12 +73,6 @@ int main(void) {
         if (campos < 1) {
             continue; // Ignora linhas em branco e volta ao início do ciclo
         }
-
-        if (campos < 3) {
-            printf("Linha inválida\n");
-            continue;
-        }
-
         // Verificar se o sensor existe
         int indice_sensor = encontrar_sensor(SensorLido, sensores, QuantSensores); // A função encontar_sensor devolve o indice no array sensores 
         if (indice_sensor == -1) {
