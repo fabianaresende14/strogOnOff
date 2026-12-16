@@ -1,6 +1,6 @@
 #include <stdio.h> 
 #include <math.h>
-#define número_máximo_leituras 20
+#define numero_maximo_leituras 20
 #define min_sensor 0
 #define max_sensor 1023
 #define min_temperatura -10
@@ -18,12 +18,12 @@ int main(void) {
       float sensor;
       double temperatura;
       int valores_lidos = 0;
-      int sensores[número_máximo_leituras];
+      int sensores[numero_maximo_leituras];
       double desvio_padrao;
       double minimo;
       double maximo;
       double media;
-      double temperaturas[número_máximo_leituras];
+      double temperaturas[numero_maximo_leituras];
  
       while(1){
             do {
@@ -37,17 +37,17 @@ int main(void) {
                   }
                   } while(1);
 
-       if (sensor == -1 || valores_lidos >= 20){
+       if (sensor == -1 || valores_lidos >= numero_maximo_leituras){
                   break;
        }
 
 
             temperatura = calcular_temperatura(sensor);
-            sensores[valores_lidos] = sensor;
        
        if(temperatura_valida(temperatura)){
             printf("Temperatura: %.2f\n", temperatura);
             temperaturas[valores_lidos] = temperatura;
+            sensores[valores_lidos] = sensor;
             valores_lidos++;
       }
  
