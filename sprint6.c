@@ -49,14 +49,16 @@ int main(void) {
     struct leitura leituras[MaxLeituras];
     int valoresLidos = 0;
     char linha[100];
+    int leiturasProcessadas = 0;
 
-    while (valoresLidos < MaxLeituras) { // Não ler mais do que o máximo permitido 
+    while (leiturasProcessadas < MaxLeituras) { // Não ler mais do que o máximo permitido 
         if (fgets(linha, sizeof(linha), stdin) == NULL) { // a função fgets devolve NULL se der erro
             break;
         }
+        linha[strcspn(linha, "\r\n")] = '\0';
 
         // Condição de saída
-        if (strcmp(linha, "FIM\n") == 0 || strcmp(linha, "FIM") == 0 || strcmp(linha, "FIM\t") == 0) {
+        if (strcmp(linha, "FIM") == 0) {
             break;
         }
 
@@ -70,6 +72,11 @@ int main(void) {
 
         if (campos < 1) {
             continue; // Ignora linhas em branco e volta ao início do ciclo
+        }
+
+        if (campos < 3) {
+            printf("Linha inválida\n");
+            continue;
         }
 
         // Verificar se o sensor existe
@@ -102,8 +109,10 @@ int main(void) {
             leituras[valoresLidos].valor_sensor = SensorValue;
             leituras[valoresLidos].temperatura = temperatura;
             valoresLidos++;
+            leiturasProcessadas++;
         } else {
             printf("Valor fora da gama\n");
+            leiturasProcessadas++;
         }
     }
 
@@ -186,11 +195,13 @@ void apresentar_estatisticas(int valoresLidos, struct leitura leituras[], struct
     // Para cada sensor conhecido, agrupa as suas temperaturas e calcula as estatísticas
     for (int s = 0; s < SensorNo; s++) {
         double TempSensor[MaxLeituras];
+        int InstSensor[MaxLeituras];
         int SensorCount = 0;
 
         for (int i = 0; i < valoresLidos; i++) {
             if (strcmp(leituras[i].sensor, sensores[s].nome) == 0) {
                 TempSensor[SensorCount] = leituras[i].temperatura;
+                InstSensor[SensorCount] = leituras[i].instante;
                 SensorCount++;
             }
         }
@@ -202,10 +213,17 @@ void apresentar_estatisticas(int valoresLidos, struct leitura leituras[], struct
             double media = calcular_media(SensorCount, TempSensor);
             double desvio_padrao = calcular_desviopadrao(SensorCount, TempSensor, media);
 
+            int indiceMin = 0;
+            int indiceMax = 0;
+            for (int k = 1; k < SensorCount; k++) {
+                if (TempSensor[k] < TempSensor[indiceMin]) indiceMin = k;
+                if (TempSensor[k] > TempSensor[indiceMax]) indiceMax = k;
+            }
+
             printf("\nSensor %s\n", sensores[s].nome);
             printf("Número de valores lidos: %d\n", SensorCount);
-            printf("Temperatura mínima:    %6.2f\n", minimo);
-            printf("Temperatura máxima:    %6.2f\n", maximo);
+            printf("Temperatura mínima:    %6.2f | Instante: %d\n", minimo, InstSensor[indiceMin]);
+            printf("Temperatura máxima:    %6.2f | Instante: %d\n", maximo, InstSensor[indiceMax]);
             printf("Temperatura média:     %6.2f\n", media);
             printf("Desvio-padrão:         %6.2f\n", desvio_padrao);
         }
