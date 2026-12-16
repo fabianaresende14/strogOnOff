@@ -30,11 +30,11 @@ int main(void) {
 
 
             temperatura = (((260*sensor)/1023.0)-20);
-            sensores[valores_lidos] = sensor;
 
        if(temperatura >= -10 && temperatura<= 190){
             printf("Temperatura: %.2f\n", temperatura);
             temperaturas[valores_lidos] = temperatura;
+            sensores[valores_lidos] = sensor;
             valores_lidos++;
       }
  
